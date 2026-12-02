@@ -9,10 +9,12 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { CubieCube, moveName } from './cube.ts';
 import { solve } from './twophase.ts';
+import { solveBest } from './variants.ts';
 
-// Nodes spent on one cube. The tables take a couple of seconds to build
-// once; ten cubes at this budget run in ~15s here, well inside the set's
-// 60s wall with room for a slower scorer machine.
+// Nodes spent on one cube, shared across the six search frames of
+// variants.ts — the same total the single-frame search had; the frames
+// find shorter solutions with it, so the set keeps its wall-clock
+// margin. The tables take a couple of seconds to build once.
 const NODES_PER_CUBE = 20_000_000;
 
 /** Merges consecutive moves of one face: U U -> U2, U U' -> nothing, and so on. */
@@ -39,7 +41,7 @@ function simplify(moves: number[]): number[] {
 function solveOne(facelets: string): string {
   const cube = CubieCube.fromFacelets(facelets);
   if (cube === null) return '';
-  let result = solve(cube, { maxLength: 22, nodes: NODES_PER_CUBE });
+  let result = solveBest(cube, NODES_PER_CUBE);
   if (result.moves === null) {
     // No short solution in budget: take the first solution the search
     // finds at the cap instead of leaving the instance unanswered.
